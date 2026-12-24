@@ -1,0 +1,300 @@
+{
+  "name": "N8N_AutogenFlow",
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/linkedin",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "brand",
+              "value": "={{ $json.brand }}"
+            },
+            {
+              "name": "topic",
+              "value": "={{ $json.topic }}"
+            },
+            {
+              "name": "tone",
+              "value": "={{ $json.tone }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -416,
+        -224
+      ],
+      "id": "9caf8285-07f1-44bf-bf49-eba69237609e",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6df03eac-1b5c-4e75-b27f-09f7177cff76",
+              "name": "draft",
+              "value": "={{ $json.draft }}",
+              "type": "string"
+            },
+            {
+              "id": "29102ce2-ceb9-490a-986c-661365d256e4",
+              "name": "confidence_score",
+              "value": "={{ $json.confidence_score }}",
+              "type": "number"
+            },
+            {
+              "id": "cc23f21a-863b-41e3-b0bf-41e03e2d04cb",
+              "name": "hashtags",
+              "value": "={{ $json.hashtags}}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -192,
+        -224
+      ],
+      "id": "f547b818-bd8d-4ad6-b28a-5d059995cbe9",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "ZUUyjLOp6tQ0Co69",
+          "mode": "list",
+          "cachedResultName": "log_runs",
+          "cachedResultUrl": "/projects/j3FLHLxt9w0V6sHl/datatables/ZUUyjLOp6tQ0Co69"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "draft": "={{ $json.draft }}",
+            "confidence_score": "={{ $json.confidence_score }}",
+            "hashtags": "={{ $json.hashtags.toString() }}"
+          },
+          "matchingColumns": [
+            "draft"
+          ],
+          "schema": [
+            {
+              "id": "draft",
+              "displayName": "draft",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "confidence_score",
+              "displayName": "confidence_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "hashtags",
+              "displayName": "hashtags",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        64,
+        64
+      ],
+      "id": "8377155c-8fbc-475b-81bc-14dd075b86b0",
+      "name": "Insert row"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "4869099f-4b50-4daf-945e-43599af65710",
+              "leftValue": "={{ $json.confidence_score }}",
+              "rightValue": 7,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        64,
+        -272
+      ],
+      "id": "3fcfe1df-553c-4087-8dae-1c857b1cb9f7",
+      "name": "If",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "select": "user",
+        "user": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "text": "=Hi User\nVerfiy the post bellow:\n\n{{ $('Edit Fields').item.json.draft }}\n\n{{ $('Edit Fields').item.json.confidence_score }}\n\n{{ $('Edit Fields').item.json.hashtags }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        336,
+        -112
+      ],
+      "id": "77824e7e-17d7-4307-910c-d88fc9bbeb3d",
+      "name": "Send a message",
+      "webhookId": "23abaa80-6514-4b87-bdb6-dece8ef5a397"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {}
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -944,
+        -224
+      ],
+      "id": "801ba084-ebb3-48fe-aee7-f5852929363e",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n \n\"brand\": \n\"FinEdge Mumbai\",\n  \n  \n\"topic\": \n\"Launching an AI in finance.\",\n  \n  \n\"tone\": \n\"friendly\"\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -720,
+        -224
+      ],
+      "id": "ee18fe17-fa37-46c0-b6f2-b93c91819c23",
+      "name": "Edit Fields1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Insert row",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "581cd126-147a-4c14-9d7d-aeaf06d84fa5",
+  "meta": {
+    "instanceId": "1c8137ab82aed8c9337b69fd5c1f2b65473634e9d9b30fad77d1cfece439c205"
+  },
+  "nodeGroups": [],
+  "id": "ITujEqzi6D6kcrga",
+  "tags": []
+}

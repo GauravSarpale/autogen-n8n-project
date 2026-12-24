@@ -1,0 +1,31 @@
+Design Decisions
+Single-responsibility agents in a bounded pipeline: Moving from an open-ended triage group chat to three narrow roles (IdeaBrainstormer, DraftWriter with confidence scoring, and HashtagPicker) under round_robin (max_round=4) keeps prompts short and predictable for a local model.
+
+Decoupled FastAPI microservice + n8n orchestration: Wrapping AutoGen behind POST /linkedin keeps Python/agent state out of n8n while letting n8n own scheduling (Schedule Trigger), persistence (Insert row into log_runs), gating (If), and human review (Send a message via Slack).   
+N8N_AutogenFlow.json
+
+Per-request isolation and concurrency guarding: Instantiating fresh agents per call inside asyncio.to_thread behind a semaphore prevents cross-request transcript bleed and avoids thrashing local Ollama with overlapping generations.
+
+Flat, required input contract: Narrowing the payload to brand, topic, and tone (with optional length/hashtag knobs) lowers integration friction for HTTP callers while keeping parse_ideas, parse_draft_and_confidence, and parse_hashtags resilient to formatting drift.
+
+Challenges Encountered
+AG2/AutoGen & local Ollama compatibility: LLMConfig rejected extra_body (num_ctx), requiring context sizing to move to the Ollama server/Modelfile layer, alongside installing openai for the /v1 wrapper and fixing is_termination_msg so the Observer kick-off prompt did not immediately terminate round 0.
+
+Docker-to-host networking: n8n could not reach 127.0.0.1:8000 from inside a container even while Uvicorn reported healthy on /healthz, requiring [http://host.docker.internal:8000/linkedin](http://host.docker.internal:8000/linkedin).   
+Screenshot 2026-12-24 at 21.50.39.jpg
++ 1
+
+Workflow wiring bugs to watch in N8N_AutogenFlow.json:
+
+The If node (confidence_score > 7) routes Send a message on its false branch (connections.If.main[1]) rather than its true branch (main[0]), inverting the review gate.
+
+Insert row maps confidence_score as a string in its schema while Edit Fields types it as a number, and HTTP Request leaves options.timeout unset despite multi-agent local inference potentially taking minutes.
+
+
+N8N_AutogenFlow.json
+Trade-offs
+Local gemma4:12b vs. hosted APIs: Zero token cost and data privacy, at the expense of slower latency, strict concurrency limits, and occasional markdown/format variance that requires regex fallbacks.
+
+Synchronous POST /linkedin vs. async jobs: Simpler n8n HTTP Request handling for single posts, but vulnerable to gateway/client timeouts on longer runs or bursts compared to 202 Accepted + polling/webhooks.
+
+Regex/sentinel parsing vs. strict structured outputs: Fast to wire across agent turns, but less airtight than schema-constrained final responses—especially when chaining downstream automation.

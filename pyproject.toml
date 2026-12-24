@@ -1,0 +1,23 @@
+[project]
+name = "autogen-n8n-project"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "GauravSarpale", email = "gaurav.k.sarpale@gmail.com" }
+]
+requires-python = ">=3.15"
+dependencies = [
+    "autogen>=0.14.1",
+    "fastapi[standard]>=0.168.4",
+    "httpx>=0.29.0",
+    "pyautogen>=0.10.0",
+    "rich>=15.0.0",
+]
+
+[project.scripts]
+autogen-n8n-project = "autogen_n8n_project:main"
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
